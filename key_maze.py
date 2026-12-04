@@ -25,7 +25,7 @@ class Search:
     """R1-R5: UCS / A*, explicit four-component states, unit action costs.
     Interpretation: unlock from an adjacent cell, then move through the door.
     Goal is the open-door state (R8); entering the door is still a legal action.
-    Run Search pauses at 20 TOTAL expansions; Next Step continues up to 20.
+    Run Search and Next Step share a 20-expansion limit.
     """
     def __init__(self, maze, algorithm='A*'):
         maze.validate()
@@ -247,7 +247,7 @@ def launch():
     solution_box.configure(yscrollcommand=solution_scroll.set)
     solution_scroll.pack(side='right',fill='y'); solution_box.pack(fill='both',expand=True)
     right.columnconfigure(0,weight=1)
-    tk.Label(outer,text='Coordinates: row,column (0–4). Apply changed inputs with Reset.  |  Run Search: 20 total expansions; Next Step: up to 20.',bg=bg,fg=muted,font=('Arial',10)).grid(row=3,column=0,sticky='w',pady=4)
+    tk.Label(outer,text='Coordinates: row,column (0–4). Apply changed inputs with Reset.  |  Both controls share a 20-expansion limit.',bg=bg,fg=muted,font=('Arial',10)).grid(row=3,column=0,sticky='w',pady=4)
     # UI4 / R6: log rows plus full alternatives and historical fringe below.
     # (Selecting a log row reveals that expansion's generated states, costs, and fringe without advancing the search.)
     lower=ttk.LabelFrame(outer,text=' Search Log ',padding=8); lower.grid(row=4,column=0,sticky='nsew')
@@ -287,7 +287,7 @@ def launch():
             elif engine.status=='no_solution':
                 text='No solution exists (the fringe is empty).'
             elif engine.status=='running' and len(engine.history)>=20:
-                text='No solution yet. Use Next Step to continue.'
+                text='No solution found within the 20-expansion limit. Reset to try again.'
             elif engine.status=='running':
                 text='Search in progress. The final solution will appear here.'
             else:
@@ -424,7 +424,7 @@ def launch():
         nonlocal auto
         if auto: return
         if len(engine.history)>=20:
-            notice.set('Run Search pauses at 20 total expansions. Use Next Step to continue to 20.'); return
+            notice.set('Run Search pauses at 20 total expansions. Reset to start a new search.'); return
         auto=True; token=generation
         next_button.configure(state='disabled'); run_button.configure(state='disabled')
         def tick():
@@ -433,7 +433,7 @@ def launch():
             if engine.status in ('success','limit','no_solution') or len(engine.history)>=20:
                 auto=False
                 update_buttons()
-                if engine.status=='running': notice.set('Paused at 20 expansions. Use Next Step to continue to 20.')
+                if engine.status=='running': notice.set('Paused at 20 expansions. Reset to start a new search.')
                 return
             engine.step(); refresh(); root.after(450,tick)
         tick()
